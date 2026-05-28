@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Piano Tiles · Rhythm Challenge</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0c15, #03050a);
+            font-family: 'Segoe UI', 'Courier New', 'Monaco', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 10px;
+        }
+        
+        .game-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 30%, #0a0c15, #03050a);
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        .game-root {
+            width: 80vw;
+            max-width: 800px;
+            min-height: 400px;
+            height: 80vh;
+            max-height: 600px;
+            position: relative;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5), 0 0 0 2px rgba(255,215,0,0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0b0e17;
+            margin: auto;
+            min-width: 300px;
+            border: 2px solid #ffd966;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: none;
+            background: #0b0e17;
+            border: 2px solid #ffd966;
+            z-index: 2;
+        }
+
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .menu-panel {
+            position: absolute;
+            background: rgba(8, 12, 22, 0.92);
+            backdrop-filter: blur(14px);
+            border-radius: 20px;
+            padding: 20px;
+            color: white;
+            pointer-events: auto;
+            border: 1px solid rgba(255, 215, 0, 0.35);
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5);
+            transition: 0.2s;
+            font-family: monospace;
+            max-width: 90%;
+        }
+
+        .menu-panel h1 {
+            margin: 0 0 8px 0;
+            font-size: 28px;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #FFD966, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        button, .custom-btn {
+            background: #1e2438;
+            border: none;
+            color: #f0f0f0;
+            font-weight: bold;
+            padding: 12px 20px;
+            margin: 8px 4px;
+            border-radius: 50px;
+            font-family: monospace;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            box-shadow: 0 2px 6px black;
+            min-width: 120px;
+        }
+
+        button:hover {
+            background: #2f3b5a;
+            transform: scale(0.97);
+        }
+
+        .input-field {
+            background: #0c1122;
+            border: 1px solid #ffd96680;
+            padding: 10px 14px;
+            border-radius: 40px;
+            color: white;
+            font-family: monospace;
+            margin: 5px 0;
+            width: 100%;
+            max-width: 250px;
+            font-size: 16px;
+        }
+
+        .scoreboard {
+            font-size: 18px;
+            font-weight: bold;
+            background: #000000aa;
+            border-radius: 28px;
+            padding: 6px 16px;
+            backdrop-filter: blur(4px);
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .hit-effect {
+            position: absolute;
+            font-weight: bold;
+            text-shadow: 0 0 4px black;
+            pointer-events: none;
+            white-space: nowrap;
+            animation: floatUp 0.5s ease-out forwards;
+            z-index: 200;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0px);}
+            100% { opacity: 0; transform: translateY(-45px);}
+        }
+
+        .pause-menu {
+            background: #0a0e1ae6;
+            border-radius: 38px;
+            padding: 28px;
+            text-align: center;
+            width: 90%;
+            max-width: 320px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: gold;
+            color: black;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 999;
+            font-size: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .menu-panel { padding: 15px; border-radius: 15px; }
+            .menu-panel h1 { font-size: 24px; }
+            button { padding: 10px 16px; font-size: 14px; min-width: 100px; }
+            .input-field { max-width: 220px; font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+<div id="gameRoot" class="game-root">
+    <div id="gameBackground" class="game-background" style="display:none;"></div>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div id="uiOverlay" class="ui-layer"></div>
+</div>
+
+<script>
+     (function(){
+         // -------- UTILS ----------
+         const canvas = document.getElementById('gameCanvas');
+         const ctx = canvas.getContext('2d');
+         const uiLayer = document.getElementById('uiOverlay');
+         const gameRoot = document.getElementById('gameRoot');
+         
+         let W, H;
+         function updateCanvasSize() {
+             let newW = gameRoot.clientWidth;
+             let newH = gameRoot.clientHeight;
+             if (!newW || newW === 0) newW = window.innerWidth;
+             if (!newH || newH === 0) newH = window.innerHeight;
+             if (!newW || newW < 300) newW = 800;
+             if (!newH || newH < 300) newH = 600;
+             let finalW = newW, finalH = newH;
+             if (finalW > finalH) finalW = finalH * 0.6;
+             W = finalW;
+             H = finalH;
+             canvas.width = W;
+             canvas.height = H;
+         }
+         
+         if (document.readyState === 'loading') {
+             document.addEventListener('DOMContentLoaded', () => updateCanvasSize());
+         } else {
+             setTimeout(() => updateCanvasSize(), 100);
+         }
+         window.addEventListener('resize', () => updateCanvasSize());
+
+        // ---------- STORAGE MANAGER ----------
+        class StorageManager {
+            constructor() {
+                this.accounts = this._load('piano_accounts', {});
+                this.scores = this._load('piano_scores', { song: {}, run: {}, practice: {} });
+                this.settings = this._load('piano_settings', {
+                    musicVolume: 0.7,
+                    hitFx: true,
+                    judgementText: true,
+                    missLimit: 20,
+                    animEnabled: true
+                });
+                this.currentUser = null;
+                this._loadAccountsFromFile();
+            }
+            _load(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch(e) { return def; } }
+            _save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+            saveAccounts() { this._save('piano_accounts', this.accounts); }
+            saveScores() { this._save('piano_scores', this.scores); }
+            saveSettings() { this._save('piano_settings', this.settings); }
+            _loadAccountsFromFile() {
+                fetch('accounts_store.json')
+                    .then(r => r.json())
+                    .then(data => {
+                        if(data && data.accounts && data.accounts.data) {
+                            const fileAccounts = data.accounts.data;
+                            for(let user in fileAccounts) {
+                                if(!this.accounts[user]) this.accounts[user] = fileAccounts[user];
+                            }
+                            this.saveAccounts();
+                        }
+                    })
+                    .catch(() => {});
+            }
+            register(user, pass) { if(this.accounts[user]) return false; this.accounts[user]=pass; this.saveAccounts(); return true; }
+            login(user, pass) { if(this.accounts[user] === pass) { this.currentUser=user; return true; } return false; }
+            logout() { this.currentUser=null; }
+            getAccountNames() { return Object.keys(this.accounts); }
+            addScore(mode, songKey, difficulty, score, accuracy, maxCombo) {
+                if(!this.scores[mode]) this.scores[mode]={};
+                const id = `${songKey}_${difficulty}`;
+                if(!this.scores[mode][id]) this.scores[mode][id]=[];
+                this.scores[mode][id].push({score, accuracy, maxCombo, date:Date.now()});
+                this.scores[mode][id].sort((a,b)=>b.score - a.score);
+                this.scores[mode][id] = this.scores[mode][id].slice(0,10);
+                this.saveScores();
+            }
+            getTopScores(mode, songKey, difficulty, limit=5) {
+                const id = `${songKey}_${difficulty}`;
+                if(this.scores[mode] && this.scores[mode][id]) return this.scores[mode][id].slice(0,limit);
+                return [];
+            }
+        }
+
+        // ---------- SONG LIBRARY ----------
+        class SongLibrary {
+            constructor() {
+                this.songs = [
+                    { id: "tahanan", name: "Tahanan", artist: "El Manu", bpm: 128, defaultPath: "music/El Manu - Tahanan.mp3", isCustom: false },
+                    { id: "magda", name: "Magda", artist: "Gloc-9, Rico Blanco", bpm: 110, defaultPath: "music/Gloc-9, Rico Blanco - Magda.mp3", isCustom: false },
+                    { id: "humble", name: "HUMBLE", artist: "Kendrick Lamar", bpm: 140, defaultPath: "music/Kendrick Lamar - HUMBLE.mp3", isCustom: false },
+                    { id: "macarena", name: "Macarena", artist: "Los Del Rio", bpm: 120, defaultPath: "music/Los Del Rio - Macarena.mp3", isCustom: false },
+                    { id: "line_hook", name: "Line Without a Hook", artist: "Ricky Montgomery", bpm: 100, defaultPath: "music/Ricky Montgomery - Line Without a Hook.mp3", isCustom: false },
+                    { id: "nicotine", name: "Nicotine", artist: "SAJKA", bpm: 130, defaultPath: "music/SAJKA - Nicotine.mp3", isCustom: false },
+                    { id: "bebot", name: "Bebot", artist: "The Black Eyed Peas", bpm: 125, defaultPath: "music/The Black Eyed Peas - Bebot.mp3", isCustom: false }
+                ];
+                this.currentSong = this.songs[0];
+                this.userAudioUrl = null;
+            }
+            getSongs() { return this.songs; }
+            selectSong(index) { this.currentSong = this.songs[index]; }
+            setCustomSong(file) {
+                if(this.userAudioUrl) URL.revokeObjectURL(this.userAudioUrl);
+                this.userAudioUrl = URL.createObjectURL(file);
+                const custom = { id: "custom", name: file.name.replace(/\.[^/.]+$/, ""), artist: "Custom", bpm: 120, defaultPath: this.userAudioUrl, isCustom: true };
+                this.currentSong = custom;
+                if(!this.songs.find(s=>s.id==="custom")) this.songs.push(custom);
+                else { const idx=this.songs.findIndex(s=>s.id==="custom"); if(idx!==-1) this.songs[idx]=custom; }
+                return custom;
+            }
+            getCurrentAudioUrl() { return this.currentSong.defaultPath || null; }
+        }
+
+        // ---------- NOTE MANAGER (no overlapping notes) ----------
+        class NoteManager {
+            constructor(difficulty, songBpm, durationSec, speedScale=1.0) {
+                this.notes = [];
+                this.difficulty = difficulty;
+                this.bpm = songBpm;
+                this.duration = Math.min(durationSec, 190);
+                this.speedScale = speedScale;
+                this.noteIdCounter = 0;
+                this.generateNotes();
+            }
+            generateNotes() {
+                this.notes = [];
+                this.noteIdCounter = 0;
+                const diffMap = { easy:0, medium:1, hard:2, expert:3 };
+                const diffLevel = diffMap[this.difficulty] || 1;
+                // Reduced density for single-file gameplay
+                const baseDensity = [0.6, 0.9, 1.2, 1.5][diffLevel];
+                const bpmFactor = this.bpm / 120;
+                const targetNotes = Math.min(200, Math.floor(this.duration * baseDensity * bpmFactor));
+                const beatInterval = 60 / this.bpm;
+                const grid = beatInterval / 2; // half beats
+                
+                let rng = (seed) => { let s=seed; return ()=> { s=(s*9301+49297)%233280; return s/233280; } };
+                let rand = rng( (this.difficulty.length * 1337) % 10000 );
+                
+                // Track last note time per lane to avoid overlaps
+                let lastTimePerLane = [-999, -999, -999];
+                const minGap = 0.35; // seconds minimum between notes in same lane
+                
+                let t = 0;
+                let added = 0;
+                let consecutiveEmpty = 0;
+                
+                while (t < this.duration && added < targetNotes) {
+                    // Random lane (0,1,2)
+                    let lane = Math.floor(rand() * 3);
+                    // Check if enough time passed since last note in this lane
+                    if (t - lastTimePerLane[lane] >= minGap) {
+                        let isGolden = rand() < [0.02, 0.05, 0.08, 0.12][diffLevel];
+                        this.notes.push({
+                            lane: lane,
+                            timeOffset: t,
+                            golden: isGolden,
+                            id: this.noteIdCounter++
+                        });
+                        added++;
+                        lastTimePerLane[lane] = t;
+                        consecutiveEmpty = 0;
+                    } else {
+                        consecutiveEmpty++;
+                        // Prevent infinite loops: if we can't place a note for too long, force a gap
+                        if (consecutiveEmpty > 5) {
+                            t += 0.1;
+                            consecutiveEmpty = 0;
+                            continue;
+                        }
+                    }
+                    t += grid;
+                }
+                // Sort by time
+                this.notes.sort((a,b)=>a.timeOffset-b.timeOffset);
+                // Ensure first note is not too late
+                if (this.notes.length === 0) {
+                    // fallback: add one note per lane
+                    for (let lane=0; lane<3; lane++) {
+                        this.notes.push({ lane, timeOffset: 0.5, golden: false, id: this.noteIdCounter++ });
+                    }
+                }
+                console.log(`[NoteManager] Generated ${this.notes.length} spaced notes.`);
+            }
+            getNotesInWindow(currentTime, lookahead=0.45) {
+                return this.notes.filter(n => !n.hit && !n.missed && n.timeOffset >= currentTime - 0.2 && n.timeOffset <= currentTime + lookahead);
+            }
+        }
+
+        // ---------- GAME ENGINE ----------
+        class GameEngine {
+            constructor(canvas, uiCallback) {
+                this.canvas = canvas;
+                this.ctx = ctx;
+                this.uiCallback = uiCallback;
+                this.active = false;
+                this.noteManager = null;
+                this.score = 0;
+                this.combo = 0;
+                this.multiplier = 1;
+                this.notesHit = 0;
+                this.notesMissed = 0;
+                this.maxCombo = 0;
+                this.fever = false;
+                this.feverEndTime = 0;
+                this.startTime = 0;
+                this.currentTime = 0;
+                this.songDuration = 90;
+                this.songAudio = null;
+                this.speedScale = 1.0;
+                this.difficulty = "medium";
+                this.mode = "song";
+                this.missLimit = 20;
+                this.paused = false;
+                this.gameOverFlag = false;
+                this.animationId = null;
+                this.settings = { hitFx:true, judgementText:true };
+                this.hitLineY = 500;
+                this.laneWidth = 100;
+                this.laneStartX = 50;
+                this.visualNotes = [];
+                this.spawnedIndices = new Set();
+                this.lastTimestamp = 0;
+                this.fallSpeedBase = 400;
+                this.feverThreshold = 20;
+                this.audioEnded = false;
+            }
+            
+            start(songUrl, difficulty, mode, speedScale=1.0, missLimit=20, settings={}) {
+                this.difficulty = difficulty;
+                this.mode = mode;
+                this.speedScale = speedScale;
+                this.missLimit = missLimit;
+                this.settings = {...this.settings, ...settings};
+                this.score = 0; this.combo=0; this.multiplier=1; this.notesHit=0; this.notesMissed=0; this.maxCombo=0;
+                this.fever=false;
+                this.visualNotes = [];
+                this.spawnedIndices.clear();
+                this.gameOverFlag=false;
+                this.paused=false;
+                this.audioEnded = false;
+                updateCanvasSize();
+                if(this.songAudio) { this.songAudio.pause(); this.songAudio = null; }
+                if(songUrl) {
+                    this.songAudio = new Audio(songUrl);
+                    this.songAudio.volume = Math.min(1, Math.max(0, (window.__storage?.settings?.musicVolume || 0.7)));
+                    this.songAudio.loop = false;
+                    this.songAudio.addEventListener('ended', () => {
+                        if (this.active && !this.gameOverFlag) {
+                            this.audioEnded = true;
+                            this.endGame(false);
+                        }
+                    });
+                    this.songAudio.addEventListener('loadedmetadata', () => {
+                        if (this.songAudio.duration && isFinite(this.songAudio.duration)) {
+                            this.songDuration = this.songAudio.duration;
+                        }
+                    });
+                }
+                const bpm = (window.__songLib?.currentSong?.bpm) || 120;
+                this.songDuration = 110;
+                this.noteManager = new NoteManager(difficulty, bpm, this.songDuration, speedScale);
+                this.startGameLoop();
+            }
+            
+            startGameLoop() {
+                if(this.songAudio) this.songAudio.currentTime = 0;
+                this.startTime = performance.now() / 1000;
+                updateCanvasSize();
+                this.canvas.width = W;
+                this.canvas.height = H;
+                if(this.songAudio) this.songAudio.play().catch(e=>console.warn);
+                this.active = true;
+                this.lastTimestamp = performance.now();
+                const update = () => {
+                    if(!this.active) return;
+                    const now = performance.now();
+                    let dt = Math.min(0.033, (now - this.lastTimestamp)/1000);
+                    this.lastTimestamp = now;
+                    if(!this.paused && !this.gameOverFlag) {
+                        this.currentTime = (performance.now()/1000) - this.startTime;
+                        if (this.audioEnded || (this.currentTime >= this.songDuration && !this.gameOverFlag)) {
+                            this.endGame(false);
+                        }
+                        this.updateNotes(dt);
+                        this.checkMisses();
+                        if(this.combo >= this.feverThreshold && !this.fever) { this.fever=true; this.feverEndTime=this.currentTime+8; this.multiplier=Math.min(6,this.multiplier*2); this.uiCallback?.onFever(true);}
+                        if(this.fever && this.currentTime > this.feverEndTime) { this.fever=false; this.multiplier=Math.max(1,Math.floor(this.multiplier/2)); this.uiCallback?.onFever(false);}
+                        if(this.notesMissed >= this.missLimit && !this.gameOverFlag) this.endGame(true);
+                        this.uiCallback?.updateStats(this.score, this.combo, this.multiplier, this.notesHit, this.notesMissed, this.fever);
+                    }
+                    this.animationId = requestAnimationFrame(update);
+                };
+                if(this.animationId) cancelAnimationFrame(this.animationId);
+                this.animationId = requestAnimationFrame(update);
+            }
+            
+            updateNotes(dt) {
+                if(this.canvas.width === 0 || this.canvas.height === 0 || isNaN(this.canvas.width)) {
+                    updateCanvasSize();
+                    this.canvas.width = W;
+                    this.canvas.height = H;
+                }
+                const cw = this.canvas.width;
+                const ch = this.canvas.height;
+                if(cw <= 0 || ch <= 0) return;
+                
+                this.laneWidth = cw / 3.5;
+                if(this.laneWidth <= 0) this.laneWidth = 80;
+                this.laneStartX = (cw - (this.laneWidth * 3)) / 2;
+                if(isNaN(this.laneStartX)) this.laneStartX = 20;
+                this.hitLineY = ch - 100;
+                if(this.hitLineY < 50) this.hitLineY = ch - 80;
+                
+                ctx.fillStyle = "#0b0e17";
+                ctx.fillRect(0, 0, cw, ch);
+                
+                let baseSpeed = this.fallSpeedBase;
+                if(this.difficulty === 'easy') baseSpeed *= 0.5;
+                else if(this.difficulty === 'hard') baseSpeed *= 0.8;
+                else if(this.difficulty === 'expert') baseSpeed *= 1.0;
+                else baseSpeed *= 0.6;
+                baseSpeed *= this.speedScale;
+                if(isNaN(baseSpeed) || baseSpeed <= 0) baseSpeed = 300;
+                
+                const progress = this.songDuration > 0 ? Math.min(1, this.currentTime / this.songDuration) : 0;
+                const speedRamp = 0.3 + progress * 0.7;
+                let speed = baseSpeed * speedRamp;
+                if(isNaN(speed) || speed <= 0) speed = 250;
+                
+                const lookahead = 2.5;
+                const available = this.noteManager.getNotesInWindow(this.currentTime, lookahead);
+                for(let noteData of available) {
+                    if(!this.spawnedIndices.has(noteData.id)) {
+                        this.spawnedIndices.add(noteData.id);
+                        this.visualNotes.push({
+                            id: noteData.id,
+                            lane: noteData.lane,
+                            y: -200,
+                            timeRef: noteData.timeOffset,
+                            golden: noteData.golden,
+                            width: this.laneWidth-12,
+                            height: 120
+                        });
+                    }
+                }
+                
+                for(let note of this.visualNotes) {
+                    const timeToHit = note.timeRef - this.currentTime;
+                    let expectedY = this.hitLineY - 150 - timeToHit * speed;
+                    if(isNaN(expectedY) || !isFinite(expectedY)) expectedY = -500;
+                    note.y = expectedY;
+                }
+                this.visualNotes = this.visualNotes.filter(n => n.y < this.hitLineY + 300 && n.y > -500);
+                
+                // Draw notes
+                for(let n of this.visualNotes) {
+                    if(isNaN(n.y) || !isFinite(n.y)) continue;
+                    let x = this.laneStartX + n.lane * this.laneWidth + 6;
+                    let y = n.y;
+                    let w = this.laneWidth - 14;
+                    let h = 150;
+                    if(isNaN(x) || isNaN(y) || w <= 0) continue;
+                    
+                    ctx.shadowBlur = n.golden ? 20 : 12;
+                    ctx.shadowColor = n.golden ? "#ffaa33" : "#000000";
+                    if(n.golden) {
+                        const grad = ctx.createLinearGradient(x, y, x, y+h);
+                        grad.addColorStop(0, "#ffe15a");
+                        grad.addColorStop(0.5, "#f5b81b");
+                        grad.addColorStop(1, "#ff8c00");
+                        ctx.fillStyle = grad;
+                    } else {
+                        const gradient = ctx.createLinearGradient(x, y, x, y+h);
+                        gradient.addColorStop(0, "#5d8ff0");
+                        gradient.addColorStop(0.3, "#4a6fa5");
+                        gradient.addColorStop(0.7, "#2a4a7a");
+                        gradient.addColorStop(1, "#1a2a4f");
+                        ctx.fillStyle = gradient;
+                    }
+                    ctx.beginPath();
+                    const radius = 12;
+                    ctx.moveTo(x + radius, y);
+                    ctx.lineTo(x + w - radius, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+                    ctx.lineTo(x + w, y + h - radius);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+                    ctx.lineTo(x + radius, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+                    ctx.lineTo(x, y + radius);
+                    ctx.quadraticCurveTo(x, y, x + radius, y);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = "rgba(255,255,255,0.15)";
+                    ctx.fillRect(x, y, w, h/3);
+                    ctx.strokeStyle = n.golden ? "#ffd700" : "rgba(255,255,255,0.3)";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.fillStyle = n.golden ? "#ffec80" : "#ffffff";
+                    ctx.font = "bold 24px monospace";
+                    ctx.textAlign = "center";
+                    ctx.fillText("♪", x + w/2, y + h/2 + 8);
+                    if(!n.golden) {
+                        ctx.fillStyle = "rgba(255,255,255,0.25)";
+                        ctx.beginPath();
+                        ctx.moveTo(x + 10, y + 10);
+                        ctx.lineTo(x + w - 20, y + 10);
+                        ctx.lineTo(x + w - 30, y + 20);
+                        ctx.lineTo(x + 10, y + 20);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+                
+                // Lane backgrounds
+                for(let i=0;i<3;i++) {
+                    let laneX = this.laneStartX + i*this.laneWidth;
+                    ctx.fillStyle = "rgba(255,255,255,0.03)";
+                    ctx.fillRect(laneX, 0, this.laneWidth, this.hitLineY);
+                }
+                
+                // Hit line
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = "#ffd966";
+                ctx.beginPath();
+                ctx.moveTo(this.laneStartX-10, this.hitLineY);
+                ctx.lineTo(this.laneStartX+this.laneWidth*3+10, this.hitLineY);
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = "#ffd966";
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = "rgba(255,217,102,0.2)";
+                ctx.fillRect(this.laneStartX-10, this.hitLineY-12, this.laneWidth*3+20, 24);
+                
+                // Lane numbers
+                for(let i=0;i<3;i++) {
+                    let cx = this.laneStartX + i*this.laneWidth + this.laneWidth/2;
+                    ctx.fillStyle = "rgba(25,30,50,0.8)";
+                    ctx.beginPath();
+                    ctx.arc(cx, this.hitLineY-30, 18, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.fillStyle = "#ffd966";
+                    ctx.font = "bold 22px monospace";
+                    ctx.textAlign = "center";
+                    ctx.fillText(i===0?"1":i===1?"2":"3", cx, this.hitLineY-24);
+                }
+                
+                if(this.combo>=5) {
+                    ctx.font = "bold 34 monospace";
+                    ctx.fillStyle = this.fever?"#ff4444":"#ffaa44";
+                    ctx.fillText(`${this.combo} COMBO`, cw-180, 70);
+                }
+                if(this.fever){
+                    ctx.font = "bold 24 monospace";
+                    ctx.fillStyle = "#ff5555";
+                    ctx.fillText("🔥 FEVER MODE 🔥", cw-240, 120);
+                }
+                if(this.paused) {
+                    ctx.fillStyle = "rgba(0,0,0,0.8)";
+                    ctx.fillRect(0,0,cw,ch);
+                    ctx.font = "48px monospace"; ctx.fillStyle = "gold";
+                    ctx.fillText("PAUSED", cw/2-100, ch/2);
+                }
+            }
+            
+            hitLane(lane) {
+                let hitIndex = -1;
+                let closestNote = null;
+                let minDist = Infinity;
+                for(let i = 0; i < this.visualNotes.length; i++) {
+                    const n = this.visualNotes[i];
+                    if(n.lane === lane) {
+                        const tileBottom = n.y + 150;
+                        const dist = Math.abs(tileBottom - this.hitLineY);
+                        if(dist < minDist && dist < 80) {
+                            minDist = dist;
+                            closestNote = n;
+                            hitIndex = i;
+                        }
+                    }
+                }
+                if(closestNote) {
+                    this.visualNotes.splice(hitIndex, 1);
+                    this.notesHit++;
+                    this.combo++;
+                    this.score += 100 * this.multiplier;
+                    if(this.combo > this.maxCombo) this.maxCombo = this.combo;
+                    this.uiCallback?.showJudgement("HIT!", this.laneStartX + lane*this.laneWidth + this.laneWidth/2, this.hitLineY, "#4CAF50");
+                    if(this.songAudio && this.songAudio.paused) this.songAudio.play().catch(e=>console.warn);
+                    return true;
+                }
+                this.notesMissed++;
+                this.combo = 0;
+                this.multiplier = 1;
+                this.fever = false;
+                this.uiCallback?.showJudgement("MISS!", this.laneStartX + lane*this.laneWidth + this.laneWidth/2, this.hitLineY, "#f44336");
+                return false;
+            }
+            
+            checkMisses() {
+                for(let i = 0; i < this.visualNotes.length; i++) {
+                    const n = this.visualNotes[i];
+                    if(!n.hit && !n.missed && n.y > this.hitLineY + 150) {
+                        n.missed = true;
+                        this.notesMissed++;
+                        this.combo = 0;
+                        this.multiplier = 1;
+                        this.fever = false;
+                        this.visualNotes.splice(i, 1);
+                        i--;
+                        if(this.songAudio) this.songAudio.pause();
+                    }
+                }
+            }
+            
+            endGame(isGameOver) {
+                if (this.gameOverFlag) return;
+                this.gameOverFlag = true;
+                this.active = false;
+                if(this.songAudio) {
+                    this.songAudio.pause();
+                    this.songAudio.removeEventListener('ended', () => {});
+                }
+                const accuracy = this.notesHit + this.notesMissed > 0 ? (this.notesHit / (this.notesHit + this.notesMissed)) * 100 : 0;
+                this.uiCallback?.onGameEnd(this.score, this.notesHit, this.notesMissed, accuracy, this.maxCombo, isGameOver);
+            }
+            
+            stop() {
+                this.active = false;
+                if(this.songAudio) { 
+                    this.songAudio.pause();
+                    this.songAudio = null;
+                }
+                if(this.animationId) cancelAnimationFrame(this.animationId);
+            }
+            
+            pause() {
+                this.paused = !this.paused;
+                if(this.paused && this.songAudio) this.songAudio.pause();
+                else if(!this.paused && this.songAudio) this.songAudio.play().catch(e=>console.warn);
+            }
+        }
+        
+        // ------------- UI MANAGER & APP -------------
+        const storage = new StorageManager();
+        window.__storage = storage;
+        const songLib = new SongLibrary();
+        window.__songLib = songLib;
+        let currentEngine = null;
+        let activeScreen = "login";
+        
+        function renderUI() {
+            uiLayer.innerHTML = "";
+            if(activeScreen !== "game") document.getElementById('gameBackground').style.display = 'none';
+            if(activeScreen === "login") renderLogin();
+            else if(activeScreen === "main") renderMainMenu();
+            else if(activeScreen === "songSelect") renderSongSelect();
+            else if(activeScreen === "difficulty") renderDifficulty();
+            else if(activeScreen === "practiceSettings") renderPracticeSettings();
+            else if(activeScreen === "highScores") renderHighScores();
+            else if(activeScreen === "options") renderOptions();
+            else if(activeScreen === "results") renderResults();
+            else if(activeScreen === "game") canvas.style.display = 'block';
+        }
+        
+        function renderLogin() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.style.width = "340px"; div.style.textAlign = "center";
+            const accountNames = storage.getAccountNames();
+            const optionsHtml = accountNames.length > 0 
+                ? `<select id="userSelect" class="input-field" style="width:200px"><option value="">-- Select Account --</option>${accountNames.map(name => `<option value="${name}">${name}</option>`).join('')}</select><br>`
+                : '';
+            div.innerHTML = `<h1>🎹 PIANO TILES</h1><p style="margin:5px 0">Sign in to play</p>
+                ${optionsHtml}
+                <input id="loginUser" class="input-field" placeholder="Username" style="width:200px"><br>
+                <input id="loginPass" class="input-field" type="password" placeholder="Password" style="width:200px"><br>
+                <div class="flex-row" style="justify-content:center"><button id="loginBtn">Login</button><button id="regBtn">Register</button></div>
+                <div id="loginMsg" style="color:#ffaa77; margin-top:8px"></div>`;
+            uiLayer.appendChild(div);
+            const userSelect = document.getElementById('userSelect');
+            if(userSelect) userSelect.onchange = () => { if(userSelect.value) document.getElementById('loginUser').value = userSelect.value; };
+            document.getElementById('loginBtn').onclick = () => {
+                const u = document.getElementById('loginUser').value.trim();
+                const p = document.getElementById('loginPass').value;
+                if(storage.login(u,p)) { activeScreen="main"; renderUI(); }
+                else document.getElementById('loginMsg').innerText = "Invalid credentials";
+            };
+            document.getElementById('regBtn').onclick = () => {
+                const u = document.getElementById('loginUser').value.trim();
+                const p = document.getElementById('loginPass').value;
+                if(u&&p && storage.register(u,p)) document.getElementById('loginMsg').innerText="Account created! Now login.";
+                else document.getElementById('loginMsg').innerText="Error or user exists";
+            };
+        }
+        
+        function renderMainMenu() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.style.width = "360px";
+            div.innerHTML = `<h2>🎵 MAIN MENU</h2>
+                <button id="runBtn">🏆 RUN MODE (progressive)</button><br>
+                <button id="trackBtn">🎼 TRACK SELECTION</button><br>
+                <button id="practiceBtn">📘 PRACTICE MODE</button><br>
+                <button id="hsBtn">🏅 HIGH SCORES</button><br>
+                <button id="optBtn">⚙️ OPTIONS</button><br>
+                <button id="logoutBtn">🚪 LOGOUT</button>`;
+            uiLayer.appendChild(div);
+            document.getElementById('runBtn').onclick = () => { storage.gameMode="run"; storage.runLevel=1; storage.runSpeed=1.0; activeScreen="songSelect"; renderUI(); };
+            document.getElementById('trackBtn').onclick = () => { storage.gameMode="song"; activeScreen="songSelect"; renderUI(); };
+            document.getElementById('practiceBtn').onclick = () => { storage.gameMode="practice"; activeScreen="songSelect"; renderUI(); };
+            document.getElementById('hsBtn').onclick = () => { activeScreen="highScores"; renderUI(); };
+            document.getElementById('optBtn').onclick = () => { activeScreen="options"; renderUI(); };
+            document.getElementById('logoutBtn').onclick = () => { storage.logout(); activeScreen="login"; renderUI(); };
+        }
+        
+        function renderSongSelect() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.style.width = "380px";
+            let songsHtml = `<h2>🎧 SELECT TRACK</h2><div style="max-height:300px; overflow-y:auto">`;
+            songLib.getSongs().forEach((s,idx) => {
+                songsHtml += `<button class="song-btn" data-idx="${idx}">🎵 ${s.name} - ${s.artist}</button><br>`;
+            });
+            songsHtml += `<div class="flex-row"><input type="file" id="uploadAudio" accept="audio/*" style="margin-top:8px"/><span style="font-size:12px">Upload custom</span></div>
+                <hr><button id="backMenu">⬅ BACK</button>`;
+            div.innerHTML = songsHtml;
+            uiLayer.appendChild(div);
+            document.querySelectorAll('.song-btn').forEach(btn => {
+                btn.onclick = () => { songLib.selectSong(parseInt(btn.dataset.idx)); activeScreen="difficulty"; renderUI(); };
+            });
+            document.getElementById('uploadAudio')?.addEventListener('change', (e) => {
+                if(e.target.files[0]) { songLib.setCustomSong(e.target.files[0]); activeScreen="difficulty"; renderUI(); }
+            });
+            document.getElementById('backMenu').onclick = () => { activeScreen="main"; renderUI(); };
+        }
+        
+        function renderDifficulty() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.innerHTML = `<h2>⚡ DIFFICULTY</h2>
+                <button id="diffEasy">EASY</button> <button id="diffMed">MEDIUM</button><br>
+                <button id="diffHard">HARD</button> <button id="diffExpert">EXPERT</button><br>
+                <button id="backDiff">⬅ Back</button>`;
+            uiLayer.appendChild(div);
+            const start = (diff) => {
+                const mode = storage.gameMode || "song";
+                let speedScale = 1.0;
+                if(mode === "run") speedScale = storage.runSpeed || 1.0;
+                const missLimit = storage.settings.missLimit || 3;
+                const audioUrl = songLib.getCurrentAudioUrl();
+                if(currentEngine) currentEngine.stop();
+                updateCanvasSize();
+                document.getElementById('gameBackground').style.display = 'block';
+                currentEngine = new GameEngine(canvas, {
+                    updateStats: () => {},
+                    showJudgement: (text, x, y, color) => showFloatingText(text, x, y, color),
+                    onGameEnd: (score, hit, miss, acc, maxCombo, isGameOver) => {
+                        storage.addScore(mode, songLib.currentSong.name, diff, score, acc, maxCombo);
+                        if(mode === "run" && !isGameOver) { storage.runSpeed = Math.min(2.8, (storage.runSpeed||1)*1.12); storage.runLevel=(storage.runLevel||1)+1; activeScreen="difficulty"; renderUI(); }
+                        else { activeScreen="results"; window._resultsData={score,hit,miss,acc,mode}; renderUI(); }
+                    },
+                    onFever: () => {}
+                });
+                currentEngine.start(audioUrl, diff, mode, speedScale, missLimit, storage.settings);
+                activeScreen = "game";
+                renderUI();
+            };
+            document.getElementById('diffEasy').onclick = () => start("easy");
+            document.getElementById('diffMed').onclick = () => start("medium");
+            document.getElementById('diffHard').onclick = () => start("hard");
+            document.getElementById('diffExpert').onclick = () => start("expert");
+            document.getElementById('backDiff').onclick = () => {
+                document.getElementById('gameBackground').style.display = 'none';
+                activeScreen="songSelect";
+                renderUI();
+            };
+        }
+        
+        function renderPracticeSettings() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.innerHTML = `<h2>🎚️ PRACTICE SETUP</h2>
+                <label>Speed: <input id="speedSlider" type="range" min="0.4" max="1.8" step="0.05" value="1.0"></label> <span id="speedVal">1.00x</span><br>
+                <label>Infinite Lives: <input type="checkbox" id="infLives"></label><br>
+                <button id="startPractice">START PRACTICE</button><br>
+                <button id="backPractice">⬅ Back</button>`;
+            uiLayer.appendChild(div);
+            const slider = document.getElementById('speedSlider');
+            const spVal = document.getElementById('speedVal');
+            slider.oninput = () => spVal.innerText = parseFloat(slider.value).toFixed(2)+"x";
+            document.getElementById('startPractice').onclick = () => {
+                const speed = parseFloat(slider.value);
+                const inf = document.getElementById('infLives').checked;
+                const mode = "practice";
+                const audioUrl = songLib.getCurrentAudioUrl();
+                if(currentEngine) currentEngine.stop();
+                updateCanvasSize();
+                document.getElementById('gameBackground').style.display = 'block';
+                currentEngine = new GameEngine(canvas, {
+                    updateStats:()=>{}, showJudgement:(t,x,y,c)=>showFloatingText(t,x,y,c),
+                    onGameEnd:(score,hit,miss,acc,maxCombo)=>{
+                        storage.addScore("practice", songLib.currentSong.name, "practice", score, acc, maxCombo);
+                        activeScreen="results"; window._resultsData={score,hit,miss,acc,mode:"practice"}; renderUI();
+                    }, onFever:()=>{}
+                });
+                currentEngine.start(audioUrl, "easy", "practice", speed, inf?999:storage.settings.missLimit||3, storage.settings);
+                activeScreen="game";
+                renderUI();
+            };
+            document.getElementById('backPractice').onclick = () => {
+                document.getElementById('gameBackground').style.display = 'none';
+                activeScreen="songSelect";
+                renderUI();
+            };
+        }
+        
+        function renderHighScores() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.style.width = "450px";
+            let allScores = "";
+            const modes = ["song","run","practice"];
+            for(let m of modes) {
+                allScores += `<h3>${m.toUpperCase()} top scores</h3><ul>`;
+                let any=false;
+                for(let song of songLib.songs) {
+                    let tops = storage.getTopScores(m, song.name, "medium", 3);
+                    if(tops.length) {
+                        any=true;
+                        allScores += `<li><b>${song.name}</b>: ${tops[0].score} pts (${tops[0].accuracy.toFixed(0)}%)</li>`;
+                    }
+                }
+                if(!any) allScores += `<li>— No scores yet —</li>`;
+                allScores += `</ul>`;
+            }
+            div.innerHTML = `<h1>🏆 HIGH SCORES</h1>${allScores}<button id="hsBack">Back to Menu</button>`;
+            uiLayer.appendChild(div);
+            document.getElementById('hsBack').onclick = () => { activeScreen="main"; renderUI(); };
+        }
+        
+        function renderOptions() {
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.innerHTML = `<h2>⚙️ OPTIONS</h2>
+                <label>🎧 Music Volume: <input id="volSlider" type="range" min="0" max="1" step="0.05" value="${storage.settings.musicVolume}"></label><br>
+                <label>📢 Judgement Text: <input id="judgeToggle" type="checkbox" ${storage.settings.judgementText?'checked':''}></label><br>
+                <label>✨ Hit Effects: <input id="hitFxToggle" type="checkbox" ${storage.settings.hitFx?'checked':''}></label><br>
+                <label>💀 Miss Limit: <input id="missSlider" type="range" min="5" max="30" value="${storage.settings.missLimit}"></label><br>
+                <button id="saveOpt">Save & Apply</button><button id="backOpt">Back</button>`;
+            uiLayer.appendChild(div);
+            document.getElementById('saveOpt').onclick = () => {
+                storage.settings.musicVolume = parseFloat(document.getElementById('volSlider').value);
+                storage.settings.judgementText = document.getElementById('judgeToggle').checked;
+                storage.settings.hitFx = document.getElementById('hitFxToggle').checked;
+                storage.settings.missLimit = parseInt(document.getElementById('missSlider').value);
+                storage.saveSettings();
+                activeScreen="main"; renderUI();
+            };
+            document.getElementById('backOpt').onclick = () => { activeScreen="main"; renderUI(); };
+        }
+        
+        function renderResults() {
+            const d = window._resultsData;
+            const div = document.createElement('div');
+            div.className = "menu-panel";
+            div.style.top = "50%"; div.style.left = "50%"; div.style.transform = "translate(-50%,-50%)";
+            div.innerHTML = `<h1>📊 RESULTS</h1>
+                <p>Score: <strong style="color:gold">${Math.floor(d.score)}</strong></p>
+                <p>Hit/Miss: ${d.hit} / ${d.miss}</p>
+                <p>Accuracy: ${d.acc.toFixed(1)}%</p>
+                <button id="restartBtn">🔄 Restart</button>
+                <button id="menuFinal">Main Menu</button>`;
+            uiLayer.appendChild(div);
+            document.getElementById('restartBtn').onclick = () => {
+                if(currentEngine) currentEngine.stop();
+                document.getElementById('gameBackground').style.display = 'none';
+                activeScreen="difficulty";
+                renderUI();
+            };
+            document.getElementById('menuFinal').onclick = () => {
+                if(currentEngine) currentEngine.stop();
+                document.getElementById('gameBackground').style.display = 'none';
+                activeScreen="main";
+                renderUI();
+            };
+        }
+        
+        function showFloatingText(text, x, y, color) {
+            const div = document.createElement('div');
+            div.className = "hit-effect";
+            div.innerText = text;
+            div.style.left = (x-30)+"px";
+            div.style.top = (y-20)+"px";
+            div.style.color = color;
+            div.style.position = "absolute";
+            div.style.fontWeight = "bold";
+            div.style.fontSize = "26px";
+            div.style.textShadow = "0 0 3px black";
+            uiLayer.appendChild(div);
+            setTimeout(()=> div.remove(), 450);
+        }
+        
+        window.addEventListener('keydown', (e) => {
+            if(activeScreen === "game" && currentEngine && !currentEngine.gameOverFlag) {
+                if(e.key === 'Escape') { currentEngine.pause(); return; }
+                if(e.key === '1') { e.preventDefault(); currentEngine.hitLane(0); }
+                if(e.key === '2') { e.preventDefault(); currentEngine.hitLane(1); }
+                if(e.key === '3') { e.preventDefault(); currentEngine.hitLane(2); }
+            } else if(activeScreen !== "game" && e.key === 'Escape') {
+                if(activeScreen !== "login") { activeScreen="main"; renderUI(); }
+            }
+        });
+        
+        canvas.addEventListener('pointerdown', (e) => {
+            if(activeScreen === "game" && currentEngine && !currentEngine.gameOverFlag) {
+                const rect = canvas.getBoundingClientRect();
+                const touchX = e.clientX - rect.left;
+                const laneWidth = currentEngine.laneWidth;
+                const laneStartX = currentEngine.laneStartX;
+                if(touchX >= laneStartX && touchX < laneStartX + laneWidth * 3) {
+                    const lane = Math.floor((touchX - laneStartX) / laneWidth);
+                    if(lane >= 0 && lane <= 2) {
+                        currentEngine.hitLane(lane);
+                        // Optional: add a small haptic (vibration) if supported
+                        if (navigator.vibrate) navigator.vibrate(50);
+                    }
+                }
+            }
+        });
+        
+        renderUI();
+    })();
+</script>
+</body>
+</html>

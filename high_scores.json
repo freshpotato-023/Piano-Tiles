@@ -1,0 +1,45 @@
+{
+  "song": {
+    "El Manu - Tahanan_easy": [
+      {
+        "score": 225,
+        "accuracy": 66.66666666666666,
+        "max_combo": 6,
+        "date": 208303.7958283
+      }
+    ]
+  },
+  "run": {
+    "Night Drive_medium": [
+      {
+        "score": 925,
+        "accuracy": 78.57142857142857,
+        "max_combo": 11,
+        "date": 209462.3772616
+      }
+    ],
+    "HUMBLE_medium": [
+      {
+        "score": 1725,
+        "accuracy": 85.71428571428571,
+        "max_combo": 14,
+        "date": 213474.3765778
+      },
+      {
+        "score": 0,
+        "accuracy": 0.0,
+        "max_combo": 0,
+        "date": 213454.9616972
+      }
+    ],
+    "Magda_medium": [
+      {
+        "score": 12750,
+        "accuracy": 92.3076923076923,
+        "max_combo": 36,
+        "date": 213797.1484202
+      }
+    ]
+  },
+  "practice": {}
+}
